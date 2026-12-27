@@ -1,0 +1,194 @@
+<div class="app-shell">
+  @if (state.navigatingLecture()) {
+    <div class="top-nav-progress"></div>
+  }
+  <app-header />
+
+  <div class="app-body">
+    <!-- Slim Left Navigation Rail (3 clear icons: Library · Vocab · Settings) -->
+    <nav class="nav-rail" aria-label="Main navigation">
+      <button
+        class="rail-btn"
+        [class.active]="state.activeView() === 'home' || state.activeView() === 'singles' || state.activeView() === 'player'"
+        (click)="state.activeView.set('home')"
+        title="Courses &amp; Playlists Library"
+      >
+        <span class="r-ico">📚</span>
+        <span class="r-lbl">Library</span>
+      </button>
+
+      <button
+        class="rail-btn"
+        [class.active]="state.activeView() === 'vocab'"
+        (click)="state.activeView.set('vocab')"
+        title="Full-Screen Vocabulary Bank &amp; Flashcards"
+      >
+        <span class="r-ico">📖</span>
+        <span class="r-lbl">Vocab</span>
+        @if (vocab.totalCount() > 0) {
+          <span class="r-badge">{{ vocab.totalCount() }}</span>
+        }
+      </button>
+
+      <div class="rail-spacer"></div>
+
+      <button
+        class="rail-btn"
+        [class.active]="state.activeView() === 'settings'"
+        (click)="state.activeView.set('settings')"
+        title="Settings (Antigravity CLI, YouTube Downloader, Linked Folders &amp; Backup)"
+      >
+        <span class="r-ico">⚙️</span>
+        <span class="r-lbl">Settings</span>
+      </button>
+    </nav>
+
+    @if (!state.focusMode() && state.activeView() === 'player') {
+      <app-sidebar />
+    }
+
+    <main class="main-stage">
+      @if (state.loading()) {
+        <div class="center-msg">Scanning your English library (Courses, Audio &amp; Videos)...</div>
+      } @else if (state.error()) {
+        <div class="center-msg error">{{ state.error() }}</div>
+      } @else if (state.activeView() === 'home') {
+        <app-dashboard />
+      } @else if (state.activeView() === 'singles') {
+        <app-singles-view />
+      } @else if (state.activeView() === 'vocab') {
+        <div class="stage-inner">
+          <app-vocab-vault viewContext="bank" />
+        </div>
+      } @else if (state.activeView() === 'settings') {
+        <app-settings />
+      } @else if (!state.activeLecture()) {
+        <div class="empty-player-state">
+          <div class="ep-card">
+            <span class="ep-ico">📭</span>
+            <h3>
+              @if (state.selectedSinglesCategory(); as sCat) {
+                "{{ sCat }}" is empty
+              } @else {
+                This playlist is empty
+              }
+            </h3>
+            <p>All videos were moved or deleted. Go back to pick another category or add a new video.</p>
+            <div class="ep-actions">
+              @if (state.selectedSinglesCategory()) {
+                <button class="ep-btn primary" (click)="state.activeView.set('singles')">← Back to Singles</button>
+              } @else {
+                <button class="ep-btn primary" (click)="state.activeView.set('home')">← Back to Library</button>
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="stage-inner">
+          <app-video-player
+            (pinTimestamp)="onPinTimestamp($event)"
+            (snapFrame)="onSnapFrame($event)"
+            (connectFolder)="onConnectFolder()"
+          />
+
+          <!-- Clean 3-Tab Study Workspace Below Player -->
+          <section class="lower-workspace">
+            <div class="segmented-bar">
+              <div class="segmented-track" role="tablist">
+                <button
+                  role="tab"
+                  class="seg-tab"
+                  [class.active]="lowerTab() === 'transcript'"
+                  (click)="lowerTab.set('transcript')"
+                >
+                  <span class="seg-icon">📜</span>
+                  <span>Transcript</span>
+                  @if (activeTranscriptCount() > 0) {
+                    <span class="tab-badge">{{ activeTranscriptCount() }}</span>
+                  }
+                </button>
+
+                <button
+                  role="tab"
+                  class="seg-tab"
+                  [class.active]="lowerTab() === 'ai-coach'"
+                  (click)="lowerTab.set('ai-coach')"
+                >
+                  <span class="seg-icon">✨</span>
+                  <span>AI Coach</span>
+                </button>
+
+                <button
+                  role="tab"
+                  class="seg-tab"
+                  [class.active]="lowerTab() === 'notes'"
+                  (click)="lowerTab.set('notes')"
+                >
+                  <span class="seg-icon">📝</span>
+                  <span>My Notes</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="lower-body">
+              @if (lowerTab() === 'transcript') {
+                <app-transcript-panel (sendToNote)="onSendTranscriptCueToNote($event)" />
+              } @else if (lowerTab() === 'ai-coach') {
+                <app-ai-coach />
+              } @else {
+                <app-notion-notes />
+              }
+            </div>
+          </section>
+        </div>
+      }
+    </main>
+  </div>
+
+  <app-global-search />
+  <app-pomodoro-modal />
+  <app-ai-settings-modal />
+
+  <!-- Floating Background Whisper Course Sync Badge -->
+  @if (batchSync.status().active) {
+    <div class="floating-dl-pill sync-pill" [style.bottom.px]="yt.status().active ? 98 : 22">
+      <span class="dl-pulse">⚡</span>
+      <div class="dl-info">
+        <strong>Syncing: {{ batchSync.status().courseTitle }}</strong>
+        <span class="dl-meta">
+          {{ batchSync.status().done + 1 }}/{{ batchSync.status().total }} · {{ batchSync.status().currentLessonTitle }}
+        </span>
+        <div class="dl-mini-bar">
+          <div class="dl-mini-fill" [style.width.%]="batchSync.status().currentPercent"></div>
+        </div>
+      </div>
+      <button class="sync-stop-btn" (click)="batchSync.cancel()" title="Stop batch sync">✕</button>
+    </div>
+  }
+
+  <!-- Floating Background Download Indicator (Visible from ANY screen) -->
+  @if (yt.status().active) {
+    <button
+      class="floating-dl-pill"
+      (click)="state.activeView.set('settings')"
+      title="Click to view download details in Settings"
+    >
+      <span class="dl-pulse">⬇</span>
+      <div class="dl-info">
+        <strong>{{ yt.status().playlistName }}</strong>
+        <span class="dl-meta">
+          🎬 {{ yt.status().videosDone }}{{ yt.status().videosTotal > 0 ? '/' + yt.status().videosTotal : '' }}
+          · 📜 {{ yt.status().transcriptsDone }}
+          @if (yt.status().speedLabel) { · {{ yt.status().speedLabel }} }
+        </span>
+        <div class="dl-mini-bar">
+          <div class="dl-mini-fill" [style.width.%]="yt.status().percent"></div>
+        </div>
+      </div>
+    </button>
+  }
+
+  @if (state.toastMessage(); as toast) {
+    <div class="toast">{{ toast }}</div>
+  }
+</div>

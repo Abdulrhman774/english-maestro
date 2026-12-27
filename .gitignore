@@ -1,0 +1,27 @@
+# User media, transcripts, and portable personal data (never commit)
+courses/
+transcripts/
+UserData/
+
+# .NET build & publish outputs
+EnglishDesktop/bin/
+EnglishDesktop/obj/
+EnglishDesktop/publish/
+EnglishDesktop/dist-installer/
+
+# Angular build & dependencies
+english-player/node_modules/
+english-player/dist/
+english-player/.angular/
+english-player/.vscode/
+
+# IDE & OS clutter
+.vs/
+*.user
+*.suo
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+*.local

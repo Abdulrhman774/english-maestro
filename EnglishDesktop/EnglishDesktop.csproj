@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>EnglishDesktop</AssemblyName>
+    <RootNamespace>EnglishDesktop</RootNamespace>
+    <Product>English Maestro</Product>
+    <AssemblyTitle>English Maestro</AssemblyTitle>
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3124.44" />
+    <PackageReference Include="Whisper.net" Version="1.7.4" />
+    <PackageReference Include="Whisper.net.Runtime" Version="1.7.4" />
+    <PackageReference Include="Whisper.net.Runtime.Vulkan" Version="1.7.4" />
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="PdfPig" Version="0.1.9" />
+  </ItemGroup>
+
+  <!-- Automatically copy the built Angular bundle into output wwwroot/ -->
+  <ItemGroup>
+    <AngularDistFiles Include="..\english-player\dist\english-player\browser\**\*.*" />
+  </ItemGroup>
+
+  <Target Name="CopyAngularDist" AfterTargets="Build" Condition="Exists('..\english-player\dist\english-player\browser\index.html')">
+    <Copy
+      SourceFiles="@(AngularDistFiles)"
+      DestinationFiles="@(AngularDistFiles->'$(OutDir)wwwroot\%(RecursiveDir)%(Filename)%(Extension)')"
+      SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

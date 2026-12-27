@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="134" height="28" role="img" aria-label="WINDOWS - x64">
+  <title>WINDOWS - x64</title>
+  <clipPath id="r"><rect width="134" height="28" rx="5" fill="#fff"/></clipPath>
+  <g clip-path="url(#r)">
+    <rect width="76" height="28" fill="#1e293b"/>
+    <rect x="76" width="58" height="28" fill="#0078D6"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" text-rendering="geometricPrecision" font-size="10.5">
+    <text x="38" y="17.5" font-weight="600" letter-spacing="0.5">WINDOWS</text>
+    <text x="105" y="17.5" font-weight="800" letter-spacing="0.4">x64</text>
+  </g>
+</svg>

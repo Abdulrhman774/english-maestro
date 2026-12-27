@@ -1,0 +1,16 @@
+<Window x:Class="EnglishDesktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="English Maestro"
+        Icon="Assets/app.ico"
+        Width="1440"
+        Height="880"
+        MinWidth="1024"
+        MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Background="#0b1120">
+    <Grid>
+        <wv2:WebView2 x:Name="WebView" DefaultBackgroundColor="#0b1120" />
+    </Grid>
+</Window>
