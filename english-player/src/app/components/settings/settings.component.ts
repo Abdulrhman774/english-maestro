@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CourseStateService } from '../../services/course-state.service';
+import { ComponentsService } from '../../services/components.service';
 import { GeminiAiService } from '../../services/gemini-ai.service';
 import { SinglesService } from '../../services/singles.service';
 import { YouTubeDownloadService } from '../../services/youtube-download.service';
@@ -32,6 +33,62 @@ import { YouTubeDownloadService } from '../../services/youtube-download.service'
           <button class="s-btn primary" (click)="ai.modalOpen.set(true)">
             Configure AI
           </button>
+        </div>
+      </section>
+
+      <!-- 1b. Built-in & On-Demand Components -->
+      <section class="sp-card">
+        <div class="card-row">
+          <div>
+            <h3>🧩 Components &amp; Offline Engines</h3>
+            <p class="card-sub">Core tools are built right into English Maestro. Whisper &amp; Antigravity CLI download on-demand when needed.</p>
+          </div>
+          <button class="s-btn" (click)="comp.refreshStatus(); comp.checkAgyStatus()">🔄 Check</button>
+        </div>
+
+        <div class="comp-grid">
+          <div class="comp-pill ok">✅ .NET 9 &amp; WebView2 (Built-in)</div>
+          <div class="comp-pill" [class.ok]="comp.status().ytDlpReady">
+            {{ comp.status().ytDlpReady ? '✅' : '⚠️' }} yt-dlp
+          </div>
+          <div class="comp-pill" [class.ok]="comp.status().ffmpegReady">
+            {{ comp.status().ffmpegReady ? '✅' : '⚠️' }} FFmpeg
+          </div>
+          <div class="comp-pill" [class.ok]="comp.status().ttsUsReady && comp.status().ttsUkReady">
+            {{ (comp.status().ttsUsReady && comp.status().ttsUkReady) ? '✅' : '⚠️' }} Piper Neural TTS (US / UK)
+          </div>
+        </div>
+
+        <div class="comp-rows">
+          <div class="comp-row">
+            <div>
+              <strong>⚡ Whisper Offline Model (<code>large-v3-turbo-q5_0</code>)</strong>
+              <span class="comp-sub">~547 MB · Generates synced captions &amp; timestamps locally on GPU/CPU</span>
+            </div>
+            @if (comp.status().whisperReady) {
+              <span class="comp-status ok">✅ Ready</span>
+            } @else {
+              <button class="s-btn primary" (click)="comp.modalKind.set('whisper')">
+                {{ comp.whisperDownload().active ? ('⬇ ' + comp.whisperDownload().percent + '%') : '⬇ Download (~547 MB)' }}
+              </button>
+            }
+          </div>
+
+          <div class="comp-row">
+            <div>
+              <strong>✨ Antigravity CLI (<code>agy</code>)</strong>
+              <span class="comp-sub">Google AI Pro / Free Google sign-in for AI Coach (or use a Gemini API Key)</span>
+            </div>
+            @if (comp.agyStatus() === 'ready') {
+              <span class="comp-status ok">✅ Signed In</span>
+            } @else if (comp.agyStatus() === 'checking') {
+              <span class="comp-status">⏳ Checking...</span>
+            } @else {
+              <button class="s-btn primary" (click)="comp.modalKind.set('agy')">
+                {{ comp.status().agyInstalled ? '🔑 Sign In with Google' : '⬇ Setup agy' }}
+              </button>
+            }
+          </div>
         </div>
       </section>
 
@@ -491,6 +548,55 @@ import { YouTubeDownloadService } from '../../services/youtube-download.service'
       cursor: pointer;
     }
 
+    .comp-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .comp-pill {
+      padding: 0.28rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      &.ok {
+        border-color: rgba(16, 185, 129, 0.4);
+        background: rgba(16, 185, 129, 0.1);
+        color: #34d399;
+      }
+    }
+
+    .comp-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .comp-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.68rem 0.85rem;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      strong { display: block; font-size: 0.84rem; }
+      code { font-family: var(--font-mono); color: var(--accent-cyan); }
+      .comp-sub { font-size: 0.74rem; color: var(--text-muted); }
+    }
+
+    .comp-status {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      &.ok { color: #34d399; }
+    }
+
     .s-btn {
       padding: 0.44rem 0.82rem;
       border-radius: 9px;
@@ -516,6 +622,7 @@ export class SettingsComponent implements OnInit {
   readonly ai = inject(GeminiAiService);
   readonly yt = inject(YouTubeDownloadService);
   readonly singles = inject(SinglesService);
+  readonly comp = inject(ComponentsService);
 
   readonly ytMode = signal<'playlist' | 'single'>('playlist');
   readonly ytUrl = signal('');

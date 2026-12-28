@@ -5,6 +5,7 @@ import {
   CoachVocabItem,
 } from '../../services/ai-coach-state.service';
 import { CourseStateService } from '../../services/course-state.service';
+import { ComponentsService } from '../../services/components.service';
 import { GeminiAiService } from '../../services/gemini-ai.service';
 import { PronunciationService } from '../../services/pronunciation.service';
 import { TranscriptService } from '../../services/transcript.service';
@@ -636,6 +637,7 @@ export class AiCoachComponent {
   readonly state = inject(CourseStateService);
   readonly coach = inject(AiCoachStateService);
   readonly ai = inject(GeminiAiService);
+  readonly components = inject(ComponentsService);
   readonly tts = inject(PronunciationService);
   readonly vocab = inject(VocabularyService);
   private readonly transcripts = inject(TranscriptService);
@@ -722,17 +724,30 @@ export class AiCoachComponent {
     return map[mode];
   }
 
-  openMode(mode: CoachMode): void {
+  async openMode(mode: CoachMode): Promise<void> {
     const lec = this.state.activeLecture();
     if (!lec) return;
     this.menuOpen.set(false);
     this.sentenceLevelFilter.set('all');
+    // If already saved for this lesson, open immediately without requiring AI check
+    if (this.coach.hasCached(lec.id, mode)) {
+      void this.coach.openOrGenerate(lec.id, lec.title, mode, false);
+      return;
+    }
+    const ready = await this.components.ensureAiReady(() => {
+      void this.coach.openOrGenerate(lec.id, lec.title, mode, false);
+    });
+    if (!ready) return;
     void this.coach.openOrGenerate(lec.id, lec.title, mode, false);
   }
 
-  regenerateMode(mode: CoachMode): void {
+  async regenerateMode(mode: CoachMode): Promise<void> {
     const lec = this.state.activeLecture();
     if (!lec) return;
+    const ready = await this.components.ensureAiReady(() => {
+      void this.coach.openOrGenerate(lec.id, lec.title, mode, true);
+    });
+    if (!ready) return;
     void this.coach.openOrGenerate(lec.id, lec.title, mode, true);
   }
 

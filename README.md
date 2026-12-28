@@ -15,7 +15,7 @@
 
 <br />
 
-**[⬇️ Download EnglishMaestro-Setup-1.0.0.exe](https://github.com/Abdulrhman774/english-maestro/releases/latest)** · **[⚠️ Required Packages (Read First)](#-prerequisites--required-packages-install-these-first)** · **[📸 Screenshots](#-visual-tour)** · **[⌨️ Shortcuts](#-keyboard-shortcuts)**
+**[⬇️ Download EnglishMaestro-Setup-1.0.0.exe](https://github.com/Abdulrhman774/english-maestro/releases/latest)** · **[🚀 Quick Install](#-quick-install-zero-manual-setup)** · **[📸 Screenshots](#-visual-tour)** · **[⌨️ Shortcuts](#-keyboard-shortcuts)**
 
 <br />
 
@@ -25,80 +25,16 @@
 
 ---
 
-## ⚠️ Prerequisites & Required Packages (Install These FIRST!)
+## 🚀 Quick Install (Zero Manual Setup!)
 
-> **Important for Fresh Windows PCs:** Install the packages below **before** launching English Maestro so every feature (playback, YouTube downloads, offline Whisper transcription, offline US/UK neural voices, and AI Coach) works seamlessly out of the box.
+> **Everything core is built right into the installer** — no PowerShell commands, no `.NET` download, no manual `FFmpeg`/`Piper` setup!
 
-### 1. Core Windows Runtime *(Mandatory to launch the app)*
-```powershell
-# .NET 9 Desktop Runtime (Windows x64)
-winget install Microsoft.DotNet.DesktopRuntime.9
-
-# Microsoft Edge WebView2 Runtime (already pre-installed on Windows 11; required on Windows 10)
-winget install Microsoft.EdgeWebView2Runtime
-```
-> Manual downloads: [.NET 9 Desktop Runtime (x64)](https://dotnet.microsoft.com/en-us/download/dotnet/9.0) · [WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/)
-
----
-
-### 2. YouTube Downloader (`FFmpeg` + `yt-dlp`)
-Required to download YouTube playlists & single videos (`720p MP4` + synced English `.vtt` subtitles) and to decode audio for Whisper:
-```powershell
-# 1. Install FFmpeg
-winget install Gyan.FFmpeg
-
-# 2. Download yt-dlp.exe into ~/.cache/yt-dlp/yt-dlp.exe
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.cache\yt-dlp" | Out-Null
-Invoke-WebRequest -Uri "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe" -OutFile "$env:USERPROFILE\.cache\yt-dlp\yt-dlp.exe"
-```
-
----
-
-### 3. Offline Whisper Transcription (GPU / CPU Sync)
-Required to generate word-accurate `.vtt` timestamps locally for any video or MP3 that lacks synced subtitles (~574 MB; automatically uses Vulkan GPU acceleration with CPU fallback):
-```powershell
-New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.cache\whisper-models" | Out-Null
-Invoke-WebRequest -Uri "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin" -OutFile "$env:USERPROFILE\.cache\whisper-models\ggml-large-v3-turbo-q5_0.bin"
-```
-
----
-
-### 4. Offline Neural US & UK Pronunciation (Piper TTS)
-Required for instant offline US (`lessac`) and UK (`alba`) neural pronunciation across Vocabulary, AI Coach, and Shadowing drills:
-```powershell
-$ttsDir = "$env:USERPROFILE\.cache\tts-models"
-New-Item -ItemType Directory -Force -Path $ttsDir | Out-Null
-
-# 1. Download & extract Piper Windows binary
-Invoke-WebRequest -Uri "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip" -OutFile "$ttsDir\piper.zip"
-Expand-Archive -Path "$ttsDir\piper.zip" -DestinationPath $ttsDir -Force
-Remove-Item "$ttsDir\piper.zip"
-
-# 2. Download US Neural Voice (en_US-lessac-medium)
-Invoke-WebRequest -Uri "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx" -OutFile "$ttsDir\en_US-lessac-medium.onnx"
-Invoke-WebRequest -Uri "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json" -OutFile "$ttsDir\en_US-lessac-medium.onnx.json"
-
-# 3. Download UK Neural Voice (en_GB-alba-medium)
-Invoke-WebRequest -Uri "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium/en_GB-alba-medium.onnx" -OutFile "$ttsDir\en_GB-alba-medium.onnx"
-Invoke-WebRequest -Uri "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_GB/alba/medium/en_GB-alba-medium.onnx.json" -OutFile "$ttsDir\en_GB-alba-medium.onnx.json"
-```
-
----
-
-### 5. AI Coach Engine *(Choose Option A or Option B)*
-- **Option A — Antigravity CLI (`agy`) *(Recommended — Google AI Pro, zero API quota limits)*:**
-  ```powershell
-  irm https://antigravity.google/cli/install.ps1 | iex
-  agy   # Run once to sign in with your Google account
-  ```
-- **Option B — Gemini API Key:**
-  Get a key from [Google AI Studio](https://aistudio.google.com/apikey), then open **English Maestro → ⚙️ Settings → Configure AI**, switch to **Gemini REST API Key**, paste your key, and save.
-
----
-
-### 6. Install & Launch English Maestro
-1. Download **[`EnglishMaestro-Setup-1.0.0.exe`](https://github.com/Abdulrhman774/english-maestro/releases/latest)** and run the installer.
-2. On a fresh PC, English Maestro automatically creates your portable workspace at `Documents\EnglishMaestro\` with `courses/`, `transcripts/`, and `UserData/`.
+1. **Download & Run [`EnglishMaestro-Setup-1.0.0.exe`](https://github.com/Abdulrhman774/english-maestro/releases/latest)**
+   - **Built-In (Works Immediately Offline):** `.NET 9 Runtime`, `WebView2 Check`, `yt-dlp`, `FFmpeg`, and **Piper Neural TTS** (US `lessac` + UK `alba` voices).
+   - During setup, choose where you want your **Library & Resources Folder** (`courses/`, `transcripts/`, `UserData/`) on any drive (you can also switch or move it anytime from **⚙️ Settings**).
+2. **Optional On-Demand Features (1-Click Inside the App):**
+   - **⚡ Whisper Offline Sync (~547 MB):** The first time you click **Sync This Lesson** (or open **Settings → Components**), click **Download Whisper** — downloads once with live progress and Resume support.
+   - **✨ AI English Coach:** The first time you open **AI Coach** (or **Settings → Components**), click **Install Antigravity CLI (`agy`)** + **Sign In with Google** (opens your browser for official Google OAuth once), or switch to a free **Gemini API Key** from Google AI Studio.
 
 ---
 

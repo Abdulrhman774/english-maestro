@@ -82,6 +82,130 @@ public sealed class GeminiService
 
     public bool IsAgyInstalled() => ResolveAgyPath() is not null;
 
+    /// <summary>
+    /// Checks 3-state Antigravity CLI status: "not_installed" | "not_logged_in" | "ready".
+    /// Uses `agy models` (fast, zero-quota-cost) to verify active Google sign-in.
+    /// </summary>
+    public async Task<(string Status, string Detail)> CheckAgyStatusAsync(CancellationToken ct = default)
+    {
+        var agyExe = ResolveAgyPath();
+        if (agyExe is null)
+        {
+            return ("not_installed", "Antigravity CLI (agy) is not installed yet.");
+        }
+
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = agyExe,
+                WorkingDirectory = Path.GetTempPath(),
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            psi.ArgumentList.Add("models");
+
+            using var proc = Process.Start(psi);
+            if (proc is null) return ("not_logged_in", "Could not start agy.");
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(12));
+
+            var outTask = proc.StandardOutput.ReadToEndAsync(timeoutCts.Token);
+            var errTask = proc.StandardError.ReadToEndAsync(timeoutCts.Token);
+            await proc.WaitForExitAsync(timeoutCts.Token).ConfigureAwait(false);
+
+            var stdout = await outTask.ConfigureAwait(false);
+            var stderr = await errTask.ConfigureAwait(false);
+
+            if (stdout.Contains("gemini-", StringComparison.OrdinalIgnoreCase))
+            {
+                return ("ready", "Antigravity CLI is installed and signed in.");
+            }
+
+            var errMsg = string.IsNullOrWhiteSpace(stderr) ? "Sign in required — run 'agy login'." : stderr.Trim();
+            return ("not_logged_in", errMsg);
+        }
+        catch
+        {
+            return ("not_logged_in", "Sign in required — click Sign In with Google.");
+        }
+    }
+
+    public async Task<(bool Ok, string Message)> InstallAgyAsync(Action<string> onProgress, CancellationToken ct = default)
+    {
+        try
+        {
+            onProgress("Downloading & installing Antigravity CLI (agy)...");
+            var psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.UTF8,
+                StandardErrorEncoding = Encoding.UTF8
+            };
+            psi.ArgumentList.Add("-NoProfile");
+            psi.ArgumentList.Add("-ExecutionPolicy");
+            psi.ArgumentList.Add("Bypass");
+            psi.ArgumentList.Add("-Command");
+            psi.ArgumentList.Add("irm https://antigravity.google/cli/install.ps1 | iex");
+
+            using var proc = Process.Start(psi);
+            if (proc is null) return (false, "Could not start PowerShell installer.");
+
+            using var reg = ct.Register(() => { try { if (!proc.HasExited) proc.Kill(true); } catch { } });
+            var outTask = proc.StandardOutput.ReadToEndAsync(ct);
+            var errTask = proc.StandardError.ReadToEndAsync(ct);
+            await proc.WaitForExitAsync(ct).ConfigureAwait(false);
+            var stdout = await outTask.ConfigureAwait(false);
+            var stderr = await errTask.ConfigureAwait(false);
+
+            if (ResolveAgyPath() is not null)
+            {
+                return (true, "Antigravity CLI installed! Now click 'Sign In with Google'.");
+            }
+            var detail = !string.IsNullOrWhiteSpace(stderr) ? stderr.Trim() : stdout.Trim();
+            return (false, string.IsNullOrWhiteSpace(detail) ? "Installation failed." : detail);
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
+    public (bool Ok, string Message) LaunchAgyLogin()
+    {
+        var agyExe = ResolveAgyPath();
+        if (agyExe is null)
+        {
+            return (false, "Antigravity CLI is not installed yet.");
+        }
+
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                Arguments = $"-NoProfile -NoExit -Command \"Write-Host 'Sign in to Google in the browser window that opens...' -ForegroundColor Cyan; & '{agyExe}' login; Write-Host ''; Write-Host 'Done! You can close this window and return to English Maestro.' -ForegroundColor Green\"",
+                UseShellExecute = true,
+                CreateNoWindow = false
+            };
+            Process.Start(psi);
+            return (true, "Opened Google sign-in terminal.");
+        }
+        catch (Exception ex)
+        {
+            return (false, ex.Message);
+        }
+    }
+
     public bool IsConfigured()
     {
         var cfg = LoadConfig();

@@ -8,6 +8,7 @@ EnglishDesktop/bin/
 EnglishDesktop/obj/
 EnglishDesktop/publish/
 EnglishDesktop/dist-installer/
+EnglishDesktop/installer/WebView2Bootstrapper.exe
 
 # Angular build & dependencies
 english-player/node_modules/

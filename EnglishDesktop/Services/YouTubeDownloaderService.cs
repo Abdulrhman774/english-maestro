@@ -24,11 +24,18 @@ public sealed record YouTubeDownloadProgress(
 /// </summary>
 public sealed partial class YouTubeDownloaderService
 {
+    public static string BundledYtDlpPath =>
+        Path.Combine(AppContext.BaseDirectory, "tools", "yt-dlp", "yt-dlp.exe");
+
+    public static string BundledFfmpegDir =>
+        Path.Combine(AppContext.BaseDirectory, "tools", "ffmpeg");
+
     public static string CachedYtDlpPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "yt-dlp", "yt-dlp.exe");
 
     public string? ResolveYtDlp()
     {
+        if (File.Exists(BundledYtDlpPath)) return BundledYtDlpPath;
         if (File.Exists(CachedYtDlpPath)) return CachedYtDlpPath;
 
         var paths = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
@@ -45,7 +52,26 @@ public sealed partial class YouTubeDownloaderService
         return null;
     }
 
+    public string? ResolveFfmpegDir()
+    {
+        if (File.Exists(Path.Combine(BundledFfmpegDir, "ffmpeg.exe"))) return BundledFfmpegDir;
+
+        var paths = (Environment.GetEnvironmentVariable("PATH") ?? string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries);
+        foreach (var dir in paths)
+        {
+            try
+            {
+                var cleanDir = dir.Trim().Trim('"');
+                if (File.Exists(Path.Combine(cleanDir, "ffmpeg.exe"))) return cleanDir;
+            }
+            catch { }
+        }
+        return null;
+    }
+
     public bool IsReady() => ResolveYtDlp() is not null;
+    public bool IsFfmpegReady() => ResolveFfmpegDir() is not null;
 
     public async Task<(bool Ok, string FolderRelPath, string Summary)> DownloadPlaylistAsync(
         string url,
@@ -96,8 +122,8 @@ public sealed partial class YouTubeDownloaderService
             StandardErrorEncoding = Encoding.UTF8
         };
 
-        string[] args =
-        [
+        var args = new List<string>
+        {
             isSingleVideo ? "--no-playlist" : "--yes-playlist",
             "--ignore-errors",
             "--no-overwrites",
@@ -109,9 +135,15 @@ public sealed partial class YouTubeDownloaderService
             "--sub-format", "vtt",
             "--convert-subs", "vtt",
             "--newline",
-            "-o", outTemplate,
-            url.Trim()
-        ];
+            "-o", outTemplate
+        };
+        var ffmpegDir = ResolveFfmpegDir();
+        if (!string.IsNullOrWhiteSpace(ffmpegDir))
+        {
+            args.Add("--ffmpeg-location");
+            args.Add(ffmpegDir);
+        }
+        args.Add(url.Trim());
         foreach (var a in args) psi.ArgumentList.Add(a);
 
         int videosTotal = isSingleVideo ? 1 : 0;

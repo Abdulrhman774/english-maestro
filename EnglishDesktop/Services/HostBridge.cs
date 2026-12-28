@@ -25,6 +25,7 @@ public sealed class HostBridge
     private string? _workspaceRoot;
     private CancellationTokenSource? _activeTranscriptCts;
     private CancellationTokenSource? _activeYoutubeCts;
+    private CancellationTokenSource? _activeWhisperDownloadCts;
 
     private sealed class LinkedFolderEntry
     {
@@ -301,7 +302,103 @@ public sealed class HostBridge
     {
         try { _activeTranscriptCts?.Cancel(); } catch { }
         try { _activeYoutubeCts?.Cancel(); } catch { }
+        try { _activeWhisperDownloadCts?.Cancel(); } catch { }
         try { _mediaServer.Dispose(); } catch { }
+    }
+
+    public string GetComponentsStatus()
+    {
+        return JsonSerializer.Serialize(new
+        {
+            whisperReady = _transcriptGen.IsModelReady(),
+            whisperModelName = TranscriptGeneratorService.ModelFileName,
+            agyInstalled = _gemini.IsAgyInstalled(),
+            ytDlpReady = _ytDownloader.IsReady(),
+            ffmpegReady = _ytDownloader.IsFfmpegReady(),
+            ttsUsReady = _tts.IsReady("us"),
+            ttsUkReady = _tts.IsReady("uk")
+        });
+    }
+
+    public string StartCheckAgyStatus()
+    {
+        _ = Task.Run(async () =>
+        {
+            var (status, detail) = await _gemini.CheckAgyStatusAsync();
+            PostMessage(new { type = "agy_status", status, detail });
+        });
+        return "STARTED";
+    }
+
+    public string StartInstallAgy()
+    {
+        _ = Task.Run(async () =>
+        {
+            var (ok, message) = await _gemini.InstallAgyAsync(line =>
+            {
+                PostMessage(new { type = "agy_install_progress", line });
+            });
+            var (status, detail) = ok ? await _gemini.CheckAgyStatusAsync() : ("not_installed", message);
+            PostMessage(new { type = "agy_install_done", ok, message, status, detail });
+        });
+        return "STARTED";
+    }
+
+    public string LaunchAgyLogin()
+    {
+        var (ok, message) = _gemini.LaunchAgyLogin();
+        return JsonSerializer.Serialize(new { ok, message });
+    }
+
+    public string StartDownloadWhisperModel()
+    {
+        if (_transcriptGen.IsModelReady())
+        {
+            PostMessage(new { type = "whisper_download_done", ok = true, message = "Whisper model is already ready!" });
+            return "ALREADY_READY";
+        }
+
+        _activeWhisperDownloadCts?.Cancel();
+        _activeWhisperDownloadCts = new CancellationTokenSource();
+        var ct = _activeWhisperDownloadCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                var (ok, message) = await _transcriptGen.DownloadModelAsync((pct, dlMb, totalMb, status) =>
+                {
+                    if (!ct.IsCancellationRequested)
+                    {
+                        PostMessage(new
+                        {
+                            type = "whisper_download_progress",
+                            percent = pct,
+                            downloadedMb = dlMb,
+                            totalMb,
+                            status
+                        });
+                    }
+                }, ct);
+
+                PostMessage(new { type = "whisper_download_done", ok, message });
+            }
+            catch (OperationCanceledException)
+            {
+                PostMessage(new { type = "whisper_download_done", ok = false, message = "Download paused — click Download again anytime to resume." });
+            }
+            catch (Exception ex)
+            {
+                PostMessage(new { type = "whisper_download_done", ok = false, message = ex.Message });
+            }
+        });
+
+        return "STARTED";
+    }
+
+    public void CancelDownloadWhisperModel()
+    {
+        _activeWhisperDownloadCts?.Cancel();
     }
 
     public string GetLinkedFolders()

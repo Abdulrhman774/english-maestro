@@ -1,4 +1,4 @@
-; Inno Setup Script for English Maestro Desktop
+; Inno Setup Script for English Maestro Desktop (All-in-One Self-Contained Installer)
 ; Compile with Inno Setup 6 (ISCC.exe) after running build-release.ps1
 
 #define MyAppName "English Maestro"
@@ -23,7 +23,7 @@ WizardSmallImageFile=..\Assets\wizard-small.bmp
 WizardImageFileDynamicDark=..\Assets\wizard-banner.bmp
 WizardSmallImageFileDynamicDark=..\Assets\wizard-small.bmp
 WizardImageStretch=yes
-Compression=lzma2/max
+Compression=lzma2/normal
 SolidCompression=yes
 WizardStyle=modern dynamic
 PrivilegesRequired=lowest
@@ -36,17 +36,36 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "..\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "WebView2Bootstrapper.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: NeedsWebView2Install
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\Assets\app.ico"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; IconFilename: "{app}\Assets\app.ico"
 
 [Run]
+Filename: "{tmp}\WebView2Bootstrapper.exe"; Parameters: "/silent /install"; StatusMsg: "Installing Microsoft Edge WebView2 Runtime..."; Flags: waituntilterminated; Check: NeedsWebView2Install
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
 
 [Code]
 var
   LibraryDirPage: TInputDirWizardPage;
+
+function NeedsWebView2Install(): Boolean;
+var
+  Version: String;
+begin
+  Result := True;
+  if RegQueryStringValue(HKLM, 'SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0') then
+  begin
+    Result := False;
+    Exit;
+  end;
+  if RegQueryStringValue(HKCU, 'Software\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}', 'pv', Version) and (Version <> '') and (Version <> '0.0.0.0') then
+  begin
+    Result := False;
+    Exit;
+  end;
+end;
 
 function JsonEscapePath(const S: String): String;
 var

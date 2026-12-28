@@ -12,6 +12,7 @@ import { SettingsComponent } from './components/settings/settings.component';
 import { GlobalSearchComponent } from './components/global-search/global-search.component';
 import { PomodoroModalComponent } from './components/pomodoro-modal/pomodoro-modal.component';
 import { AiSettingsModalComponent } from './components/ai-settings-modal/ai-settings-modal.component';
+import { ComponentSetupModalComponent } from './components/component-setup-modal/component-setup-modal.component';
 import { CourseStateService } from './services/course-state.service';
 import { TranscriptCue, TranscriptService } from './services/transcript.service';
 import { VocabularyService } from './services/vocabulary.service';
@@ -37,6 +38,7 @@ export type LowerWorkspaceTab = 'transcript' | 'ai-coach' | 'notes';
     GlobalSearchComponent,
     PomodoroModalComponent,
     AiSettingsModalComponent,
+    ComponentSetupModalComponent,
   ],
   templateUrl: './app.html',
   styleUrl: './app.scss',

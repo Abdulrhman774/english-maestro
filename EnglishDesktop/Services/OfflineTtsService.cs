@@ -14,8 +14,21 @@ public sealed class OfflineTtsService
     public const string UsModelName = "en_US-lessac-medium.onnx";
     public const string UkModelName = "en_GB-alba-medium.onnx";
 
-    public static string ModelsDir =>
+    public static string BundledModelsDir =>
+        Path.Combine(AppContext.BaseDirectory, "tools", "tts-models");
+
+    public static string CacheModelsDir =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".cache", "tts-models");
+
+    public static string ModelsDir
+    {
+        get
+        {
+            var bundledPiper = Path.Combine(BundledModelsDir, "piper", "piper.exe");
+            if (File.Exists(bundledPiper)) return BundledModelsDir;
+            return CacheModelsDir;
+        }
+    }
 
     public static string PiperExePath => Path.Combine(ModelsDir, "piper", "piper.exe");
 

@@ -2,6 +2,7 @@ import { Component, EventEmitter, OnDestroy, Output, computed, effect, inject, s
 import { marked } from 'marked';
 import { CourseStateService } from '../../services/course-state.service';
 import { BatchSyncService } from '../../services/batch-sync.service';
+import { ComponentsService } from '../../services/components.service';
 import { GeminiAiService } from '../../services/gemini-ai.service';
 import { PronunciationService } from '../../services/pronunciation.service';
 import { TranscriptCue, TranscriptService } from '../../services/transcript.service';
@@ -120,7 +121,7 @@ interface DesktopTranscriptHost {
             <button class="tr-btn primary" [disabled]="generating()" (click)="generateWithWhisper(true)">
               ⚡ Sync This Lesson
             </button>
-            <button class="tr-btn" [disabled]="generating()" (click)="batchSync.syncCurrentCourse()">
+            <button class="tr-btn" [disabled]="generating()" (click)="syncCourseWithWhisper()">
               ⚡ Sync Whole Course
             </button>
           </div>
@@ -730,6 +731,7 @@ export class TranscriptPanelComponent implements OnDestroy {
   readonly tts = inject(PronunciationService);
   readonly ai = inject(GeminiAiService);
   readonly batchSync = inject(BatchSyncService);
+  readonly components = inject(ComponentsService);
 
   readonly isUnsynced = computed<boolean>(() => {
     const list = this.cues();
@@ -1079,6 +1081,11 @@ export class TranscriptPanelComponent implements OnDestroy {
       }
     }
 
+    const ready = await this.components.ensureWhisperReady(() => {
+      void this.generateWithWhisper(forceRegenerate);
+    });
+    if (!ready) return;
+
     this.generating.set(true);
     this.generatingLectureId.set(lec.id);
     this.progressStatus.set('Preparing audio...');
@@ -1099,6 +1106,14 @@ export class TranscriptPanelComponent implements OnDestroy {
     this.getDesktopHost()?.CancelGenerateTranscript().catch(() => {});
     this.generating.set(false);
     this.generatingLectureId.set(null);
+  }
+
+  async syncCourseWithWhisper(): Promise<void> {
+    const ready = await this.components.ensureWhisperReady(() => {
+      void this.batchSync.syncCurrentCourse();
+    });
+    if (!ready) return;
+    void this.batchSync.syncCurrentCourse();
   }
 
   startEdit(cue: TranscriptCue): void {
